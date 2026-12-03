@@ -47,7 +47,7 @@ The legacy class does not use `PlaybackEvent`. It listens to the same `spotifyd.
 | `play()`, or `spotifyd.play` | `_track_start_callback(uri)` |
 | `spotifyd.end_of_track`, `stop()`, or the poll finds the device not active | `_track_start_callback(None)` |
 
-`play()` in the legacy class blocks until the poll finds the device not active.
+`play()` in the legacy class blocks until the track ends: the poll finds the device not active, or `stop()` or `spotifyd.end_of_track` ends the track.
 
 ---
 [← Playback events](events.md) · [Home](index.md) · [Known limits →](limits.md)
