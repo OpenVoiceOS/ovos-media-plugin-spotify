@@ -79,13 +79,13 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
         super().test_stop_during_track_switch_reports_only_stopped()
 
     @pytest.mark.xfail(strict=True, reason=(
-        "conformance: a late spotifyd end_of_track names the current "
-        "track, not its track_id (issue pending)"))
+        "OpenVoiceOS/ovos-media-plugin-spotify#68: a late spotifyd "
+        "end_of_track names the current track, not its track_id"))
     def test_late_event_carries_earlier_uri(self):
         super().test_late_event_carries_earlier_uri()
 
     @pytest.mark.xfail(strict=True, reason=(
-        "conformance: play() reports TRACK_START before spotify.play() "
-        "fails (issue pending)"))
+        "OpenVoiceOS/ovos-media-plugin-spotify#69: play() reports "
+        "TRACK_START before spotify.play() fails"))
     def test_failed_start_reports_no_track_start(self):
         super().test_failed_start_reports_no_track_start()
