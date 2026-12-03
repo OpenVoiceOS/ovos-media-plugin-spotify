@@ -34,30 +34,38 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
             backend = SpotifyOCPAudioService({"identifier": DEVICE_NAME},
                                              bus=self.bus)
         backend.spotify = client
-        # finish_track() runs the poll on the test thread
-        backend._wait_until_finished = lambda uri, poll_id: None
-        backend.poll_interval = 0
-        client.play.side_effect = lambda uris, dev_id=None: self._spotifyd(
-            "spotifyd.play", uris[0])
+        backend.poll_interval = 0.001
+        self._device_uri = None
+        client.play.side_effect = lambda uris, dev_id=None: self._play(uris[0])
         client.pause.side_effect = lambda dev_id=None: self._spotifyd(
             "spotifyd.pause", backend.hooks.current_uri)
         client.resume.side_effect = lambda dev_id=None: self._spotifyd(
             "spotifyd.play", backend.hooks.current_uri)
         return backend
 
+    def _play(self, uri):
+        # spotifyd sends "change" when a new track replaces a playing one
+        if self._device_uri and self._device_uri != uri:
+            self.bus.emit(Message("spotifyd.change", {
+                "old_track_id": self._device_uri.split(":")[-1],
+                "track_id": uri.split(":")[-1]}))
+        self._device_uri = uri
+        self._spotifyd("spotifyd.play", uri)
+
     def _spotifyd(self, topic, uri):
+        # spotifyd_hooks.py copies position and duration from the
+        # environment, so they are strings
         if uri:
             self.bus.emit(Message(topic, {"track_id": uri.split(":")[-1],
-                                          "duration": 1000, "position": 0}))
+                                          "duration": "1000", "position": "0"}))
 
     def finish_track(self):
+        # the poll thread that play() starts sees the inactive device
         self.backend.spotify.devices[0]["is_active"] = False
-        SpotifyOCPAudioService._wait_until_finished(
-            self.backend, self.backend._now_playing, self.backend._poll_id)
 
     def fail_track(self):
-        # spotifyd has no error event: only the backend's error callback
-        # reports ERROR, so drive it directly.
+        # spotifyd has no error event, and production never calls
+        # on_track_error() with no uri: this proves only the uri on ERROR.
         self.backend.on_track_error()
 
     def fail_next_start(self):
