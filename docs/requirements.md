@@ -57,5 +57,7 @@ Without the hook, the plugin finds the end of a track only by a poll of the devi
 
 The tests in `test/` replace `SpotifyClient` with a mock and send `spotifyd.*` messages on a `FakeBus`. No test calls the Spotify Web API or plays on a real device.
 
+`test/test_conformance.py` runs the [MediaBackend conformance harness of ovoscope](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/media-backend-conformance.md) on the backend with this mock.
+
 ---
 [Home](index.md) · [Configuration →](configuration.md)
