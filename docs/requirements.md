@@ -1,0 +1,61 @@
+# System requirements
+<!-- agent-hint
+covers: the Spotify account, OAuth token, Connect device and spotifyd hook that real playback needs, and what the tests cover
+source: ovos_media_plugin_spotify/auth.py:main, ovos_media_plugin_spotify/spotify_client.py, spotifyd_hooks.py
+generated: no
+verify: grep -q "REDIRECT_URI = 'https://127.0.0.1:8888'" ovos_media_plugin_spotify/auth.py && grep -q 'TOKEN_ID = "ocp_spotify"' ovos_media_plugin_spotify/auth.py && grep -q "SPOTIFY_SKILL_CREDS_DIR" ovos_media_plugin_spotify/auth.py && grep -q 'PLAYER_EVENT' spotifyd_hooks.py && grep -q 'SPOTIFY PREMIUM is required' ovos_media_plugin_spotify/autoconfigure.py
+see: configuration.md
+-->
+
+This page tells you what you need before the plugin can start a track: an account, an OAuth token, and a Spotify Connect device.
+
+## Example
+
+```bash
+ovos-spotify-oauth
+```
+
+```text
+YOUR CLIENT ID: <client id>
+YOUR CLIENT SECRET: <client secret>
+Go to the following URL: https://accounts.spotify.com/authorize?...
+Enter the URL you were redirected to: https://127.0.0.1:8888/?code=...
+ocp_spotify oauth token saved
+```
+
+## Steps
+
+1. Get a Spotify Premium account. `ovos-spotify-autoconfigure` prints `SPOTIFY PREMIUM is required!`.
+2. On developer.spotify.com, make an application. Add `https://127.0.0.1:8888` as a redirect URI.
+3. Run `ovos-spotify-oauth`. Type the client ID and the client secret. Open the URL that it prints, log in, and paste the URL that the browser goes to. The command stores the token as `ocp_spotify` in the OAuth database of `ovos-utils`.
+4. Start a Spotify Connect device on the same account: the Spotify app on a phone or a computer, a speaker, or spotifyd on the OVOS device.
+5. Run `ovos-spotify-autoconfigure`. It lists the devices of the account and writes the config. See [Configuration](configuration.md).
+
+## Reference
+
+### What runs where
+
+The plugin decodes no audio. It sends Web API calls (`start_playback`, `pause_playback`, `volume`) to Spotify, and Spotify tells the Connect device to play. Thus the device must be online and must show in the device list of the account. When the device is not in the list, `supported_uris()` returns an empty list and logs a warning, and ovos-media does not pick the backend.
+
+### spotifyd and the event hook
+
+To make the OVOS device itself a Connect device, run [spotifyd](https://github.com/Spotifyd/spotifyd). The plugin learns of pause, resume, a track change and an end only through bus messages `spotifyd.<event>`. The script `spotifyd_hooks.py` at the root of this repository sends them. spotifyd runs the script on each player event and passes the event in environment variables (`PLAYER_EVENT`, `TRACK_ID`, `POSITION_MS`, `DURATION_MS`). The docstring of the script shows a spotifyd command line that uses it. The wheel does not contain the script: copy it from the repository.
+
+Without the hook, the plugin finds the end of a track only by a poll of the device list every 2 seconds.
+
+### Files and names
+
+| Item | Value | Source |
+| :--- | :--- | :--- |
+| OAuth token name | `ocp_spotify` | `auth.py`, `spotify_client.py` |
+| spotipy token cache | `$SPOTIFY_SKILL_CREDS_DIR/token`, default `~/.config/spotipy/token` | `auth.py` |
+| OAuth scopes | `user-library-read streaming playlist-read-private user-top-read user-read-playback-state` | `auth.py` |
+| Python dependencies | `spotipy`, `ovos-config`, `ovos-plugin-manager>=3.1.0a1,<4.0.0`, `ovos-utils` | `pyproject.toml` |
+| URI scheme | `spotify` | `supported_uris()` |
+
+## What the tests cover
+
+The tests in `test/` replace `SpotifyClient` with a mock and send `spotifyd.*` messages on a `FakeBus`. No test calls the Spotify Web API or plays on a real device.
+
+---
+[Home](index.md) · [Configuration →](configuration.md)

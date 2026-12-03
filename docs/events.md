@@ -1,0 +1,49 @@
+# Playback events
+<!-- agent-hint
+covers: which PlaybackEvent the spotify backend reports, and the cause of each one
+source: ovos_media_plugin_spotify/__init__.py:SpotifyOCPAudioService, ovos_media_plugin_spotify/spotifyd.py:SpotifydEvents
+generated: no
+verify: f=ovos_media_plugin_spotify/__init__.py; grep -q 'self.report(PlaybackEvent.TRACK_START, uri=self._now_playing)' $f && grep -q 'self.report(PlaybackEvent.PAUSED' $f && grep -q 'self.report(PlaybackEvent.RESUMED' $f && grep -q 'error="spotify playback error"' $f && ! grep -q 'PlaybackEvent.STOPPED' $f && grep -q 'is_resume = new_uri == self.current_uri' ovos_media_plugin_spotify/spotifyd.py
+see: legacy-audio.md
+-->
+
+This page tells you which `PlaybackEvent` the ovos-media backend of this plugin reports, and what causes each one. The legacy `ovos_spotify` service uses other callbacks; see [Legacy ovos-audio](legacy-audio.md).
+
+## Example
+
+A track that plays to its end on a spotifyd device gives this sequence:
+
+```text
+load_track(uri)        -> stores the uri, returns True, reports nothing
+play()                 -> TRACK_START(uri), then the Web API call start_playback
+                          starts a thread that polls the device list every 2 s
+spotifyd.play          -> same track id: nothing more
+spotifyd.end_of_track  -> END_OF_MEDIA(uri)
+```
+
+A track that a user pauses in the Spotify app gives `PAUSED` on `spotifyd.pause`, and `RESUMED` on the next `spotifyd.play` with the same track id.
+
+## How the plugin reports
+
+The backend is a remote backend: the Connect device plays the audio. The plugin never sends playback state on the message bus. It calls `self.report(...)` or `self.report_track_end(...)` from `ovos-plugin-manager`. `pause()` and `resume()` only ask Spotify. They report nothing. The `spotifyd.*` messages report `PAUSED` and `RESUMED`, for a pause from OVOS and for a pause from the Spotify app. The ovos-media page [Backend events](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/backend-events.md) tells what the daemon does with each event.
+
+## Reference
+
+| Event | Cause | Code |
+| :--- | :--- | :--- |
+| `TRACK_START` | `play()`, before the Web API call | `play`, `on_track_start` |
+| `TRACK_START` | `spotifyd.play` with a track id that differs from the last one | `SpotifydEvents.on_spotify_play` |
+| `TRACK_START` | `spotifyd.change`: a track started outside of OVOS, for example a skip in the Spotify app | `SpotifydEvents.on_spotify_change` |
+| `PAUSED` | `spotifyd.pause`, when the plugin is not paused | `on_track_pause` |
+| `RESUMED` | `spotifyd.play` with the same track id, when the plugin is paused | `on_track_resume` |
+| `END_OF_MEDIA` | `spotifyd.end_of_track` | `on_track_end` |
+| `END_OF_MEDIA` | `spotifyd.stop`, for example when playback moves to another device | `on_track_end` |
+| `END_OF_MEDIA` | The poll finds the device not active | `_wait_until_finished` |
+| `ERROR` | The Web API call in `play()` raises. Payload: `spotify playback error` | `on_track_error` |
+
+The plugin never reports `STOPPED`. `stop()` asks Spotify to pause, because the Web API has no stop. It then clears the track, so a later `spotifyd` message for that track reports nothing. ovos-media reports the stop itself.
+
+When the plugin knows no URI for an end, it reports nothing. An end that names a replaced track carries that track's URI, so ovos-media can drop it as stale.
+
+---
+[← Configuration](configuration.md) · [Home](index.md) · [Legacy ovos-audio →](legacy-audio.md)
