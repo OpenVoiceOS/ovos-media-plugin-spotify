@@ -1,0 +1,91 @@
+"""MediaBackend v2 conformance of ``SpotifyOCPAudioService``.
+
+The fake player is the mock ``SpotifyClient`` of ``test_lifecycle`` plus
+spotifyd: each Web API call that spotifyd answers emits the ``spotifyd.*``
+message that spotifyd sends, on the plugin's ``FakeBus``.
+"""
+from unittest.mock import patch
+
+import pytest
+from ovos_bus_client.message import Message
+from ovos_utils.fakebus import FakeBus
+from ovoscope.media_backend import MediaBackendConformanceHarness
+
+import ovos_media_plugin_spotify
+from ovos_media_plugin_spotify import SpotifyOCPAudioService
+from test_lifecycle import DEVICE_NAME, _mock_client
+
+
+class TestSpotifyConformance(MediaBackendConformanceHarness):
+    SUPPORTS_PAUSE = True
+    SUPPORTS_FAILED_START = True
+    SUPPORTS_LATE_EVENT = True
+    CHECK_FAILED_START_ORDER = True
+    CHECK_RESUME_NO_TRACK_START = True
+
+    uri_a = "spotify:track:aaaaaaaaaaaaaaaaaaaaaa"
+    uri_b = "spotify:track:bbbbbbbbbbbbbbbbbbbbbb"
+
+    def make_backend(self):
+        self.bus = FakeBus()
+        client = _mock_client()
+        with patch.object(ovos_media_plugin_spotify, "SpotifyClient",
+                          return_value=client):
+            backend = SpotifyOCPAudioService({"identifier": DEVICE_NAME},
+                                             bus=self.bus)
+        backend.spotify = client
+        # finish_track() runs the poll on the test thread
+        backend._wait_until_finished = lambda uri, poll_id: None
+        backend.poll_interval = 0
+        client.play.side_effect = lambda uris, dev_id=None: self._spotifyd(
+            "spotifyd.play", uris[0])
+        client.pause.side_effect = lambda dev_id=None: self._spotifyd(
+            "spotifyd.pause", backend.hooks.current_uri)
+        client.resume.side_effect = lambda dev_id=None: self._spotifyd(
+            "spotifyd.play", backend.hooks.current_uri)
+        return backend
+
+    def _spotifyd(self, topic, uri):
+        if uri:
+            self.bus.emit(Message(topic, {"track_id": uri.split(":")[-1],
+                                          "duration": 1000, "position": 0}))
+
+    def finish_track(self):
+        self.backend.spotify.devices[0]["is_active"] = False
+        SpotifyOCPAudioService._wait_until_finished(
+            self.backend, self.backend._now_playing, self.backend._poll_id)
+
+    def fail_track(self):
+        # spotifyd has no error event: only the backend's error callback
+        # reports ERROR, so drive it directly.
+        self.backend.on_track_error()
+
+    def fail_next_start(self):
+        self.backend.spotify.play.side_effect = RuntimeError("no device")
+
+    def late_event_from(self, uri):
+        self._spotifyd("spotifyd.end_of_track", uri)
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "OpenVoiceOS/ovos-media-plugin-spotify#65: the spotifyd pause that "
+        "stop() asks for reports PAUSED after stop()"))
+    def test_stop_reports_only_stopped(self):
+        super().test_stop_reports_only_stopped()
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "OpenVoiceOS/ovos-media-plugin-spotify#65: the spotifyd pause that "
+        "stop() asks for reports PAUSED after stop()"))
+    def test_stop_during_track_switch_reports_only_stopped(self):
+        super().test_stop_during_track_switch_reports_only_stopped()
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "conformance: a late spotifyd end_of_track names the current "
+        "track, not its track_id (issue pending)"))
+    def test_late_event_carries_earlier_uri(self):
+        super().test_late_event_carries_earlier_uri()
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "conformance: play() reports TRACK_START before spotify.play() "
+        "fails (issue pending)"))
+    def test_failed_start_reports_no_track_start(self):
+        super().test_failed_start_reports_no_track_start()
