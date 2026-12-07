@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a1](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.1a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.0a4...1.0.1a1)
+
+**Merged pull requests:**
+
+- fix: report TRACK\_START when the device confirms the start [\#75](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/pull/75) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a4](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.0a4) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.0a3...1.0.0a4)
