@@ -34,6 +34,7 @@ ovos_spotify = "ovos_media_plugin_spotify.audio"
 [project.scripts]
 ovos-spotify-oauth = "ovos_media_plugin_spotify.auth:main"
 ovos-spotify-autoconfigure = "ovos_media_plugin_spotify.autoconfigure:main"
+ovos-spotifyd-hook = "ovos_media_plugin_spotify.spotifyd_hook:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "ovos_media_plugin_spotify.version.__version__" }

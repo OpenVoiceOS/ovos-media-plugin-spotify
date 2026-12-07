@@ -14,7 +14,7 @@ Spotify Connect plugin. It starts playback on a Spotify Connect device through t
 | `ovos_media_plugin_spotify/spotifyd.py` | `SpotifydHooks` (legacy) and `SpotifydEvents` (v2): listeners for `spotifyd.*` bus messages |
 | `ovos_media_plugin_spotify/auth.py` | `ovos-spotify-oauth` |
 | `ovos_media_plugin_spotify/autoconfigure.py` | `ovos-spotify-autoconfigure` |
-| `spotifyd_hooks.py` | spotifyd event script that sends `spotifyd.*` messages. Not in the wheel. |
+| `ovos_media_plugin_spotify/spotifyd_hook.py` | `ovos-spotifyd-hook`: the spotifyd event hook that sends `spotifyd.*` messages |
 | `test/` | Unit tests with a mock `SpotifyClient` and a `FakeBus` |
 | `docs/` | User docs, start at `docs/index.md` |
 
