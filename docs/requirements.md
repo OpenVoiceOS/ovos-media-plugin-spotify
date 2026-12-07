@@ -1,9 +1,9 @@
 # System requirements
 <!-- agent-hint
 covers: the Spotify account, OAuth token, Connect device and spotifyd hook that real playback needs, and what the tests cover
-source: ovos_media_plugin_spotify/auth.py:main, ovos_media_plugin_spotify/spotify_client.py, spotifyd_hooks.py
+source: ovos_media_plugin_spotify/auth.py:main, ovos_media_plugin_spotify/spotify_client.py, ovos_media_plugin_spotify/spotifyd_hook.py, pyproject.toml
 generated: no
-verify: grep -q "REDIRECT_URI = 'https://127.0.0.1:8888'" ovos_media_plugin_spotify/auth.py && grep -q 'TOKEN_ID = "ocp_spotify"' ovos_media_plugin_spotify/auth.py && grep -q "SPOTIFY_SKILL_CREDS_DIR" ovos_media_plugin_spotify/auth.py && grep -q 'PLAYER_EVENT' spotifyd_hooks.py && grep -q 'SPOTIFY PREMIUM is required' ovos_media_plugin_spotify/autoconfigure.py
+verify: grep -q "REDIRECT_URI = 'https://127.0.0.1:8888'" ovos_media_plugin_spotify/auth.py && grep -q 'TOKEN_ID = "ocp_spotify"' ovos_media_plugin_spotify/auth.py && grep -q "SPOTIFY_SKILL_CREDS_DIR" ovos_media_plugin_spotify/auth.py && grep -q 'PLAYER_EVENT' ovos_media_plugin_spotify/spotifyd_hook.py && grep -q '^ovos-spotifyd-hook = "ovos_media_plugin_spotify.spotifyd_hook:main"' pyproject.toml && grep -q 'SPOTIFY PREMIUM is required' ovos_media_plugin_spotify/autoconfigure.py
 see: configuration.md
 -->
 
@@ -39,7 +39,20 @@ The plugin decodes no audio. It sends Web API calls (`start_playback`, `pause_pl
 
 ### spotifyd and the event hook
 
-To make the OVOS device itself a Connect device, run [spotifyd](https://github.com/Spotifyd/spotifyd). The plugin learns of pause, resume, a track change and an end only through bus messages `spotifyd.<event>`. The script `spotifyd_hooks.py` at the root of this repository sends them. spotifyd runs the script on each player event and passes the event in environment variables (`PLAYER_EVENT`, `TRACK_ID`, `POSITION_MS`, `DURATION_MS`). The docstring of the script shows a spotifyd command line that uses it. The wheel does not contain the script: copy it from the repository.
+To make the OVOS device itself a Connect device, run [spotifyd](https://github.com/Spotifyd/spotifyd). The plugin learns of pause, resume, a track change and an end only through bus messages `spotifyd.<event>`. The console script `ovos-spotifyd-hook` sends them. The package installs it. spotifyd runs the hook on each player event and passes the event in environment variables (`PLAYER_EVENT`, `TRACK_ID`, `POSITION_MS`, `DURATION_MS`, `VOLUME`). The hook sends `position` and `duration` as integers in milliseconds. For an event that it does not know, the hook sends no message and opens no bus connection.
+
+Set the hook in the spotifyd configuration file. Use the full path of the console script when spotifyd does not run in the Python environment of OVOS:
+
+```toml
+[global]
+on_song_change_hook = "/home/ovos/.venvs/ovos/bin/ovos-spotifyd-hook"
+```
+
+The command line option is `--onevent`:
+
+```bash
+spotifyd --no-daemon --onevent /home/ovos/.venvs/ovos/bin/ovos-spotifyd-hook
+```
 
 Without the hook, the plugin finds the end of a track only by a poll of the device list every 2 seconds.
 

@@ -62,8 +62,8 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
         if self._holding and topic == "spotifyd.play":
             self._held = uri
             return
-        # spotifyd_hooks.py copies position and duration from the
-        # environment, so they are strings
+        # strings, as an old copy of spotifyd_hooks.py sends them;
+        # ovos-spotifyd-hook sends integers
         if uri:
             self.bus.emit(Message(topic, {"track_id": uri.split(":")[-1],
                                           "duration": "1000", "position": "0"}))
