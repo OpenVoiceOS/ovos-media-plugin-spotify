@@ -50,7 +50,7 @@ Without the hook, the plugin finds the end of a track only by a poll of the devi
 | OAuth token name | `ocp_spotify` | `auth.py`, `spotify_client.py` |
 | spotipy token cache | `$SPOTIFY_SKILL_CREDS_DIR/token`, default `~/.config/spotipy/token` | `auth.py` |
 | OAuth scopes | `user-library-read streaming playlist-read-private user-top-read user-read-playback-state` | `auth.py` |
-| Python dependencies | `spotipy`, `ovos-config`, `ovos-plugin-manager>=3.1.0a1,<4.0.0`, `ovos-utils` | `pyproject.toml` |
+| Python dependencies | `spotipy`, `ovos-config`, `ovos-plugin-manager>=3.2.4a2,<4.0.0`, `ovos-utils` | `pyproject.toml` |
 | URI scheme | `spotify` | `supported_uris()` |
 
 ## What the tests cover
