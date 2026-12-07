@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a3](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.1a3) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.1a2...1.0.1a3)
+
+**Merged pull requests:**
+
+- test: pin the template release with the stop fix [\#81](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/pull/81) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.1a2](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.1a2) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.1a1...1.0.1a2)
