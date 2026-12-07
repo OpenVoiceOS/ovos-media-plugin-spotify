@@ -13,6 +13,7 @@ with no exception handling, that crash propagated out of `stop()` and
 `on_track_end()` (which resets `_last_sync_ts`/`_paused`) never ran,
 leaving the backend believing it was still playing.
 """
+import threading
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -64,6 +65,8 @@ class TestStopAlwaysResetsState(unittest.TestCase):
             svc._last_sync_ts = 12345.0
             svc._paused = True
             svc._poll_id = 0
+            svc._awaited_poll = 0
+            svc._start_lock = threading.Lock()
 
             # must not raise despite spotify.pause() failing
             self.assertIs(svc.stop(), False)

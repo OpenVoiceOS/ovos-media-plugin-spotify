@@ -116,20 +116,8 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
         super().test_late_event_carries_earlier_uri()
 
     @pytest.mark.xfail(strict=True, reason=(
-        "OpenVoiceOS/ovos-media-plugin-spotify#69: play() reports "
-        "TRACK_START before spotify.play() fails"))
-    def test_failed_start_reports_no_track_start(self):
-        super().test_failed_start_reports_no_track_start()
-
-    @pytest.mark.xfail(strict=True, reason=(
-        "OpenVoiceOS/ovos-media-plugin-spotify#69: play() reports "
-        "TRACK_START before spotify.play() fails"))
-    def test_failed_start_while_playing_names_new_track(self):
-        super().test_failed_start_while_playing_names_new_track()
-
-    @pytest.mark.xfail(strict=True, reason=(
-        "OpenVoiceOS/ovos-media-plugin-spotify#73: a spotifyd play after "
-        "stop() reports TRACK_START and no STOPPED; "
+        "OpenVoiceOS/ovos-media-plugin-spotify#73: a start that the device "
+        "confirms after stop() reports TRACK_START and no STOPPED; "
         "#65: the spotifyd pause that stop() asks for reports PAUSED "
         "after stop()"))
     def test_stop_before_track_start_reports_only_stopped(self):

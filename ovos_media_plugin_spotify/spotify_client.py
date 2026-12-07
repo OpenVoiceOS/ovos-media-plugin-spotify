@@ -203,6 +203,8 @@ class SpotifyClient:
         try:
             LOG.info(f'spotify_play: {dev_id}')
             self.spotify.start_playback(device_id=dev_id, uris=uris, context_uri=context_uri)
+            # a start changes which device is active
+            self.__devices_fetched = 0
 
             self.dev_id = dev_id
         except spotipy.SpotifyException as e:
