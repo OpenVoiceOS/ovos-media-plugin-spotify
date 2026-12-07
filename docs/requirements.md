@@ -39,7 +39,7 @@ The plugin decodes no audio. It sends Web API calls (`start_playback`, `pause_pl
 
 ### spotifyd and the event hook
 
-To make the OVOS device itself a Connect device, run [spotifyd](https://github.com/Spotifyd/spotifyd). The plugin learns of pause, resume, a track change and an end only through bus messages `spotifyd.<event>`. The console script `ovos-spotifyd-hook` sends them. The package installs it. spotifyd runs the hook on each player event and passes the event in environment variables (`PLAYER_EVENT`, `TRACK_ID`, `POSITION_MS`, `DURATION_MS`, `VOLUME`). The hook sends `position` and `duration` as integers in milliseconds. For an event that it does not know, the hook sends no message and opens no bus connection.
+To make the OVOS device itself a Connect device, run [spotifyd](https://github.com/Spotifyd/spotifyd). The plugin learns of pause, resume, a track change and an end only through bus messages `spotifyd.<event>`. The console script `ovos-spotifyd-hook` sends them. The package installs it. spotifyd runs the hook on each player event and passes the event in environment variables (`PLAYER_EVENT`, `TRACK_ID`, `POSITION_MS`, `VOLUME`). spotifyd 0.3.5 also passes `DURATION_MS` with the `play` and `pause` events. spotifyd 0.4.2 does not pass `DURATION_MS` and sends no `play` event ([#85](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/85)). The hook sends `position` and `duration` as integers in milliseconds. For an event that it does not know, the hook sends no message and opens no bus connection.
 
 Set the hook in the spotifyd configuration file. Use the full path of the console script when spotifyd does not run in the Python environment of OVOS:
 
