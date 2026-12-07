@@ -7,7 +7,7 @@ from ovos_bus_client.message import Message
 from ovos_utils.fakebus import FakeBus
 
 from ovos_media_plugin_spotify import spotifyd_hook
-from ovos_media_plugin_spotify.spotifyd import SpotifydHooks
+from ovos_media_plugin_spotify.spotifyd import SpotifydEvents, SpotifydHooks
 
 SPOTIFYD_VARS = ("PLAYER_EVENT", "TRACK_ID", "OLD_TRACK_ID", "POSITION_MS",
                  "DURATION_MS", "VOLUME", "PLAY_REQUEST_ID")
@@ -103,6 +103,55 @@ class TestReceiver(unittest.TestCase):
         self.assertEqual(hooks.current_uri, "spotify:track:x")
         self.assertEqual(hooks.get_track_position(), 97601)
         self.assertEqual(hooks.get_track_length(), 163066)
+
+
+class TestStoredValues(unittest.TestCase):
+    """Each handler stores position and duration as int milliseconds."""
+
+    def store(self, cls, handler, data):
+        hooks = cls(FakeBus())
+        getattr(hooks, handler)(Message("spotifyd.x", dict(data, track_id="x")))
+        return hooks
+
+    def assertMs(self, value, expected):
+        self.assertEqual(value, expected)
+        self.assertIs(type(value), int)
+
+    def test_each_handler(self):
+        for cls in (SpotifydHooks, SpotifydEvents):
+            for handler, data, pos, length in (
+                    ("on_spotify_start", {"position": "218271"}, 218271, None),
+                    ("on_spotify_play", {"position": "25726", "duration": "163066"}, 25726, 163066),
+                    ("on_spotify_pause", {"position": "97601", "duration": "163066"}, 97601, 163066),
+                    ("on_spotify_load", {"position": "4321"}, 4321, None)):
+                with self.subTest(cls=cls.__name__, handler=handler):
+                    hooks = self.store(cls, handler, data)
+                    self.assertMs(hooks._track_pos, pos)
+                    if length is not None:
+                        self.assertMs(hooks._track_len, length)
+
+    def test_pause_without_duration_events(self):
+        paused = []
+        hooks = SpotifydEvents(FakeBus(), track_pause_callback=paused.append)
+        hooks.on_spotify_pause(Message("spotifyd.pause", {
+            "position": "97601", "duration": None, "track_id": "x"}))
+        self.assertEqual(paused, ["spotify:track:x"])
+        self.assertMs(hooks._track_pos, 97601)
+        self.assertMs(hooks._track_len, 0)
+
+    def test_pause_without_duration_hooks(self):
+        hooks = self.store(SpotifydHooks, "on_spotify_pause",
+                           {"position": "97601", "duration": None})
+        self.assertEqual(hooks.current_uri, "spotify:track:x")
+        self.assertMs(hooks._track_pos, 97601)
+        self.assertMs(hooks._track_len, 0)
+
+    def test_missing_or_empty_values_give_zero(self):
+        for data in ({}, {"position": "", "duration": ""}):
+            with self.subTest(data=data):
+                hooks = self.store(SpotifydHooks, "on_spotify_play", data)
+                self.assertMs(hooks._track_pos, 0)
+                self.assertMs(hooks._track_len, 0)
 
 
 if __name__ == "__main__":

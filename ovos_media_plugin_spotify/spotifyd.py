@@ -60,15 +60,15 @@ class SpotifydHooks:
     def on_spotify_start(self, message: Message):
         self._last_sync_ts = time.time()
         self.current_uri = "spotify:track:" + message.data["track_id"]
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
         self.bus.emit(message.forward("ovos.common_play.media.state",
                                       {"state": 2}))  # loading media
 
     def on_spotify_play(self, message: Message):
         self._last_sync_ts = time.time()
         self.current_uri = "spotify:track:" + message.data["track_id"]
-        self._track_len = int(message.data["duration"])  # milliseconds
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_len = int(message.data.get("duration") or 0)  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
         self.bus.emit(message.forward("ovos.common_play.player.state",
                                       {"state": 1}))  # playing
         self.bus.emit(message.forward("ovos.common_play.media.state",
@@ -88,15 +88,15 @@ class SpotifydHooks:
 
     def on_spotify_pause(self, message: Message):
         self.current_uri = "spotify:track:" + message.data["track_id"]
-        self._track_len = int(message.data["duration"])  # milliseconds
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_len = int(message.data.get("duration") or 0)  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
         self._last_sync_ts = 0
         self.bus.emit(message.forward("ovos.common_play.player.state",
                                       {"state": 2}))  # paused
 
     def on_spotify_load(self, message: Message):
         self._last_sync_ts = time.time()
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
         self.current_uri = "spotify:track:" + message.data["track_id"]
 
     def on_spotify_preloading(self, message: Message):
@@ -145,7 +145,7 @@ class SpotifydEvents(SpotifydHooks):
     def on_spotify_start(self, message: Message):
         self._last_sync_ts = time.time()
         self.current_uri = "spotify:track:" + message.data["track_id"]
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
 
     def on_spotify_play(self, message: Message):
         # spotifyd sends "play" for a new track and for a resume;
@@ -154,8 +154,8 @@ class SpotifydEvents(SpotifydHooks):
         is_resume = new_uri == self.current_uri
         self._last_sync_ts = time.time()
         self.current_uri = new_uri
-        self._track_len = int(message.data["duration"])  # milliseconds
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_len = int(message.data.get("duration") or 0)  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
         if is_resume and self.track_resume_callback is not None:
             self.track_resume_callback(new_uri)
         elif not is_resume and self.track_start_callback is not None:
@@ -169,8 +169,8 @@ class SpotifydEvents(SpotifydHooks):
 
     def on_spotify_pause(self, message: Message):
         self.current_uri = "spotify:track:" + message.data["track_id"]
-        self._track_len = int(message.data["duration"])  # milliseconds
-        self._track_pos = int(message.data["position"])  # milliseconds
+        self._track_len = int(message.data.get("duration") or 0)  # milliseconds
+        self._track_pos = int(message.data.get("position") or 0)  # milliseconds
         self._last_sync_ts = 0
         if self.track_pause_callback is not None:
             self.track_pause_callback(self.current_uri)
