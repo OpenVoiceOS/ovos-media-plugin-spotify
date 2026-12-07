@@ -89,6 +89,7 @@ class TestThroughAudioService(unittest.TestCase):
         self.assertTrue(_wait(lambda: self._ends() == 1))
         time.sleep(0.1)
         self.assertEqual(self._ends(), 1)
+        self.assertEqual(len(self.track_states), 2)
 
     def test_stale_end_of_replaced_track_keeps_new_track(self):
         events = []

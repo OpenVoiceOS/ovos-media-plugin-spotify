@@ -65,7 +65,7 @@ class TestStopAlwaysResetsState(unittest.TestCase):
             svc._last_sync_ts = 12345.0
             svc._paused = True
             svc._poll_id = 0
-            svc._start_awaited = False
+            svc._awaited_poll = 0
             svc._start_lock = threading.Lock()
 
             # must not raise despite spotify.pause() failing

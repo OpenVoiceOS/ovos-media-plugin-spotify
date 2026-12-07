@@ -33,7 +33,7 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         self._paused = False
         self._last_sync_ts = 0
         self._poll_id = 0  # a poll thread runs while its id is current
-        self._start_awaited = False  # play() asked, the device has not confirmed
+        self._awaited_poll = 0  # poll id of the play whose start is not confirmed
         self._start_lock = threading.Lock()
         self.device_name = self.config.get("identifier")  # device name in spotify
         self.hooks = SpotifydEvents(bus=self.bus,
@@ -63,12 +63,19 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         LOG.debug(f"queuing for {self.__class__.__name__} playback: {uri}")
         return True
 
-    def _take_awaited(self) -> bool:
-        """True for the one caller that confirms the awaited start."""
+    def _take_awaited(self, poll_id: Optional[int] = None) -> bool:
+        """True for the one caller that confirms the awaited start.
+
+        A poll thread passes its id, so that it takes only the start of
+        its own play.
+        """
         with self._start_lock:
-            was_awaited = self._start_awaited
-            self._start_awaited = False
-        return was_awaited
+            if not self._awaited_poll:
+                return False
+            if poll_id is not None and poll_id != self._awaited_poll:
+                return False
+            self._awaited_poll = 0
+        return True
 
     def on_track_start(self, uri: str = ""):
         self._take_awaited()
@@ -136,14 +143,14 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         self.hooks.preload_uri(uri)
         self._last_sync_ts = time.time()
         self._paused = False
-        self._start_awaited = True
+        self._poll_id += 1
+        self._awaited_poll = self._poll_id
         try:
             self.spotify.play([uri], dev_id=self.device)
         except Exception:
             self.on_track_error(uri)
             return
         # ovos-media calls play() on its dispatcher; it must not block
-        self._poll_id += 1
         threading.Thread(target=self._wait_until_finished,
                          args=(uri, self._poll_id), daemon=True).start()
 
@@ -158,12 +165,17 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
             time.sleep(self.poll_interval)
             if not self._polling(uri, poll_id):
                 return
-            if self._start_awaited:
+            if self._awaited_poll:
                 # no spotifyd hook needed: a playing device confirms the start
-                if self.spotify.is_playing(self.device):
-                    if self._take_awaited():
+                try:
+                    playing = self.spotify.is_playing(self.device)
+                except Exception:
+                    playing = False  # the bound decides
+                if playing:
+                    if self._take_awaited(poll_id):
                         self.on_track_start(uri)
-                elif time.monotonic() > deadline and self._take_awaited():
+                elif (time.monotonic() > deadline
+                      and self._take_awaited(poll_id)):
                     self.on_track_error(uri)
                     return
                 continue

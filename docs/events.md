@@ -44,10 +44,16 @@ The backend is a remote backend: the Connect device plays the audio. The plugin 
 | `END_OF_MEDIA` | `spotifyd.stop`, for example when playback moves to another device | `on_track_end` |
 | `END_OF_MEDIA` | The poll finds the device not active | `_wait_until_finished` |
 | `ERROR` | The Web API call in `play()` raises. Payload: `spotify playback error` | `on_track_error` |
+| `ERROR` | No confirmation arrives in `start_timeout` seconds after `play()`. Payload: `spotify playback error` | `_wait_until_finished`, `on_track_error` |
 
 The plugin never reports `STOPPED`. `stop()` asks Spotify to pause, because the Web API has no stop. It then clears the track. ovos-media reports the stop itself. A `spotifyd.end_of_track` or `spotifyd.stop` that comes directly after the stop reports nothing. A `spotifyd.pause` after the stop (spotifyd sends one for the pause that `stop()` asked for) reports `PAUSED` with the track of the message, and a later `spotifyd.end_of_track` then reports `END_OF_MEDIA` for that track. ovos-media ignores a report from a backend that is not its current backend.
 
-`play()` only asks the device, and it sets a flag that a start is awaited. The first confirmation reports `TRACK_START` and clears the flag, under one lock. The other confirmation of the same play reports nothing, so each `play()` gives one `TRACK_START`. `stop()`, a failed start and the end of the track clear the flag. When the Web API call fails, or no confirmation arrives in `start_timeout` seconds, the plugin reports `ERROR` and no `TRACK_START`.
+`play()` only asks the device, and it records that the start of this play is awaited. The first confirmation reports `TRACK_START` and clears the record, under one lock. The other confirmation of the same play reports nothing. A poll thread confirms only the start of its own play, so the poll of a replaced track does not take the start of the next track. Thus the track that `play()` asked for gets one `TRACK_START`. Other `TRACK_START` events can follow:
+
+- For a context uri (artist, album or playlist), when the poll confirms first, the `spotifyd.play` of the first track reports a second `TRACK_START` with the uri of that track.
+- For a switch, when the poll sees the device playing before `spotifyd.change` arrives, `spotifyd.change` and `spotifyd.play` report `TRACK_START` for the new track.
+
+`stop()`, a failed start, an error, a start from the Spotify app and the end of the track clear the record. When the Web API call fails, or no confirmation arrives in `start_timeout` seconds, the plugin reports `ERROR`. A `spotifyd.play` that arrives after the `ERROR` of `start_timeout` reports `TRACK_START`.
 
 When the plugin knows no URI for an end, it reports nothing. An end that names a replaced track carries that track's URI, so ovos-media can drop it as stale.
 

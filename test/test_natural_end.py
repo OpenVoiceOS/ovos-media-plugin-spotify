@@ -36,7 +36,7 @@ def _service():
         svc._last_sync_ts = 12345.0
         svc._paused = False
         svc._poll_id = 0
-        svc._start_awaited = False
+        svc._awaited_poll = 0
         svc._start_lock = threading.Lock()
     svc.bind_event_reporter(lambda event, **data: events.append((event, data)))
     return svc, events
