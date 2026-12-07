@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a2](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.1a2) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.1a1...1.0.1a2)
+
+**Merged pull requests:**
+
+- test: the natural end after a stop goes through the next play [\#78](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/pull/78) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.1a1](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.1a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.0a4...1.0.1a1)
