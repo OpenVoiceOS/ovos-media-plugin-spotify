@@ -24,6 +24,7 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
     can_seek = False  # SpotifyClient/spotifyd never implemented seeking
     can_pause = True
     poll_interval = 2  # seconds between device activity polls
+    start_timeout = 30  # seconds that the device has to confirm a start
 
     def __init__(self, config, bus=None):
         super().__init__(config, bus)
@@ -115,7 +116,8 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         self.report_track_end(uri=ended_uri)
 
     def on_track_error(self, uri: str = ""):
-        """``spotify.play()`` raised: nothing played, so report ERROR."""
+        """``spotify.play()`` raised, or the device did not confirm the
+        start: nothing played, so report ERROR."""
         errored_uri = uri or self._now_playing
         if errored_uri == self._now_playing:
             self._take_awaited()
@@ -151,14 +153,19 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
 
     def _wait_until_finished(self, uri: str, poll_id: int):
         # poll spotify to see when the player becomes inactive
+        deadline = time.monotonic() + self.start_timeout
         while self._polling(uri, poll_id):
             time.sleep(self.poll_interval)
             if not self._polling(uri, poll_id):
                 return
             if self._start_awaited:
                 # no spotifyd hook needed: a playing device confirms the start
-                if self.spotify.is_playing(self.device) and self._take_awaited():
-                    self.on_track_start(uri)
+                if self.spotify.is_playing(self.device):
+                    if self._take_awaited():
+                        self.on_track_start(uri)
+                elif time.monotonic() > deadline and self._take_awaited():
+                    self.on_track_error(uri)
+                    return
                 continue
             for d in self.spotify.devices:
                 if d["name"] == self.device_name and not d["is_active"]:

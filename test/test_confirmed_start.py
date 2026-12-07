@@ -107,6 +107,44 @@ class TestConfirmedStart(unittest.TestCase):
         self._settle()
         self.assertEqual(self.events, [STARTED])
 
+    def test_two_confirmations_at_one_time_report_one_start(self):
+        """Without the lock, the two threads read the flag before one of
+        them clears it."""
+        both_read = threading.Barrier(2)
+
+        class Gated(SpotifyOCPAudioService):
+            @property
+            def _start_awaited(self):
+                awaited = self.__dict__["_start_awaited"]
+                try:
+                    both_read.wait(0.2)
+                except threading.BrokenBarrierError:
+                    pass
+                return awaited
+
+            @_start_awaited.setter
+            def _start_awaited(self, awaited):
+                self.__dict__["_start_awaited"] = awaited
+
+        self.backend.poll_interval = 60  # the poll thread reads the flag too
+        self.backend.play()
+        self.backend.__class__ = Gated
+        threads = [threading.Thread(target=self._spotifyd_play)
+                   for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(3)
+        self.assertEqual(self.events, [STARTED])
+
+    def test_a_start_that_the_device_does_not_confirm_is_an_error(self):
+        self.backend.start_timeout = 0
+        self.backend.play()
+        self.assertTrue(_wait(lambda: self.events))
+        self.assertTrue(_wait(lambda: not self._pollers()))
+        self.assertEqual(self.events, [(PlaybackEvent.ERROR, {
+            "uri": URI, "error": "spotify playback error"})])
+
     def test_failed_start_reports_only_the_error(self):
         self.client.play.side_effect = RuntimeError("no device")
         self.backend.play()

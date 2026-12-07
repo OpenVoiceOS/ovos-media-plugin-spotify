@@ -47,7 +47,7 @@ The backend is a remote backend: the Connect device plays the audio. The plugin 
 
 The plugin never reports `STOPPED`. `stop()` asks Spotify to pause, because the Web API has no stop. It then clears the track. ovos-media reports the stop itself. A `spotifyd.end_of_track` or `spotifyd.stop` that comes directly after the stop reports nothing. A `spotifyd.pause` after the stop (spotifyd sends one for the pause that `stop()` asked for) reports `PAUSED` with the track of the message, and a later `spotifyd.end_of_track` then reports `END_OF_MEDIA` for that track. ovos-media ignores a report from a backend that is not its current backend.
 
-`play()` only asks the device, and it sets a flag that a start is awaited. The first confirmation reports `TRACK_START` and clears the flag, under one lock. The other confirmation of the same play reports nothing, so each `play()` gives one `TRACK_START`. `stop()`, a failed start and the end of the track clear the flag. When the Web API call fails, the plugin reports `ERROR` and no `TRACK_START`.
+`play()` only asks the device, and it sets a flag that a start is awaited. The first confirmation reports `TRACK_START` and clears the flag, under one lock. The other confirmation of the same play reports nothing, so each `play()` gives one `TRACK_START`. `stop()`, a failed start and the end of the track clear the flag. When the Web API call fails, or no confirmation arrives in `start_timeout` seconds, the plugin reports `ERROR` and no `TRACK_START`.
 
 When the plugin knows no URI for an end, it reports nothing. An end that names a replaced track carries that track's URI, so ovos-media can drop it as stale.
 
