@@ -1,9 +1,9 @@
 """Regression test: a track that ends naturally (``_wait_until_finished``
 polls spotify and finds the target device inactive, no stop() ever
-called) must report ``PlaybackEvent.END_OF_MEDIA``, while an explicit
-``stop()`` followed by the same end-of-track callback must report
-``PlaybackEvent.STOPPED`` instead - the base class's ``report_track_end``
-tells the two apart via the ``_stop_requested`` flag ``stop()`` sets.
+called) must report ``PlaybackEvent.END_OF_MEDIA``. An explicit ``stop()``
+clears the track, so the same end-of-track callback after it reports
+nothing. When the device reports the stopped track again after ``stop()``,
+its end reports ``PlaybackEvent.STOPPED``.
 
 Also covers the bool contract on ``_stop()``: it must return True/False
 instead of None.
@@ -16,6 +16,8 @@ from ovos_plugin_manager.templates.media import PlaybackEvent
 from ovos_utils.fakebus import FakeBus
 
 from ovos_media_plugin_spotify import SpotifyOCPAudioService
+
+X = "spotify:track:x"
 
 
 def _service():
@@ -97,6 +99,36 @@ class TestNaturalEndOfMedia(unittest.TestCase):
             [(event, data.get("uri")) for event, data in events],
             [(PlaybackEvent.TRACK_START, "spotify:track:y"),
              (PlaybackEvent.END_OF_MEDIA, "spotify:track:y")])
+
+    def _after_stop(self, hooks):
+        svc, events = _service()
+        svc.load_track(X)
+        svc.on_track_start(X)
+        svc.stop()
+        events.clear()
+        for hook in hooks:
+            hook(svc)(X)
+        return [(event, data.get("uri")) for event, data in events]
+
+    def test_end_after_stop_pause_and_resume_reports_stopped(self):
+        """The host stopped the play and no start was reported, so the end
+        reports STOPPED; the PAUSED after stop() and the missing
+        TRACK_START are issue 79."""
+        self.assertEqual(
+            self._after_stop([lambda s: s.on_track_pause,
+                              lambda s: s.on_track_resume,
+                              lambda s: s.on_track_end]),
+            [(PlaybackEvent.PAUSED, X),
+             (PlaybackEvent.RESUMED, X),
+             (PlaybackEvent.STOPPED, X)])
+
+    def test_end_after_stop_and_resume_reports_stopped(self):
+        """The host stopped the play and no start was reported, so the end
+        reports STOPPED; the missing TRACK_START is issue 79."""
+        self.assertEqual(
+            self._after_stop([lambda s: s.on_track_resume,
+                              lambda s: s.on_track_end]),
+            [(PlaybackEvent.STOPPED, X)])
 
 
 if __name__ == "__main__":
