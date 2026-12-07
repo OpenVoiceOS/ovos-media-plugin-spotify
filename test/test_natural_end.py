@@ -86,15 +86,17 @@ class TestNaturalEndOfMedia(unittest.TestCase):
         self.assertIsNone(svc._now_playing)
         self.assertFalse(svc._stop_requested)
 
-    def test_natural_end_after_stop_reports_end_of_media(self):
-        svc, _ = _service()
+    def test_natural_end_of_the_next_track_after_stop_reports_end_of_media(self):
+        svc, events = _service()
 
         svc.stop()
-        svc._now_playing = "spotify:track:y"
-        events2 = []
-        svc.bind_event_reporter(lambda event, **data: events2.append((event, data)))
+        svc.load_track("spotify:track:y")
+        svc.on_track_start("spotify:track:y")
         svc.on_track_end()
-        self.assertEqual([e[0] for e in events2], [PlaybackEvent.END_OF_MEDIA])
+        self.assertEqual(
+            [(event, data.get("uri")) for event, data in events],
+            [(PlaybackEvent.TRACK_START, "spotify:track:y"),
+             (PlaybackEvent.END_OF_MEDIA, "spotify:track:y")])
 
 
 if __name__ == "__main__":
