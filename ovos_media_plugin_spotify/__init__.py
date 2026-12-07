@@ -32,6 +32,8 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         self._paused = False
         self._last_sync_ts = 0
         self._poll_id = 0  # a poll thread runs while its id is current
+        self._start_awaited = False  # play() asked, the device has not confirmed
+        self._start_lock = threading.Lock()
         self.device_name = self.config.get("identifier")  # device name in spotify
         self.hooks = SpotifydEvents(bus=self.bus,
                                    track_start_callback=self.on_track_start,
@@ -60,7 +62,15 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         LOG.debug(f"queuing for {self.__class__.__name__} playback: {uri}")
         return True
 
+    def _take_awaited(self) -> bool:
+        """True for the one caller that confirms the awaited start."""
+        with self._start_lock:
+            was_awaited = self._start_awaited
+            self._start_awaited = False
+        return was_awaited
+
     def on_track_start(self, uri: str = ""):
+        self._take_awaited()
         self._now_playing = uri or self._now_playing
         self._last_sync_ts = time.time()
         self._paused = False
@@ -77,8 +87,11 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
             self.report(PlaybackEvent.PAUSED, uri=uri or self._now_playing)
 
     def on_track_resume(self, uri: str = ""):
-        """Status-listener report, see on_track_pause."""
-        if self._paused:
+        """Status-listener report, see on_track_pause. While a start is
+        awaited, the first ``spotifyd.play`` of the asked track is the start."""
+        if self._take_awaited():
+            self.on_track_start(uri)
+        elif self._paused:
             self._paused = False
             self.report(PlaybackEvent.RESUMED, uri=uri or self._now_playing)
 
@@ -94,6 +107,7 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         if ended_uri is None:
             return
         if ended_uri == self._now_playing:
+            self._take_awaited()
             self.hooks.reset_metadata()
             self._paused = False
             self._last_sync_ts = 0
@@ -104,6 +118,7 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         """``spotify.play()`` raised: nothing played, so report ERROR."""
         errored_uri = uri or self._now_playing
         if errored_uri == self._now_playing:
+            self._take_awaited()
             self.hooks.reset_metadata()
             self._paused = False
             self._last_sync_ts = 0
@@ -117,7 +132,9 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
             LOG.warning("play() called with no track loaded")
             return
         self.hooks.preload_uri(uri)
-        self.on_track_start()
+        self._last_sync_ts = time.time()
+        self._paused = False
+        self._start_awaited = True
         try:
             self.spotify.play([uri], dev_id=self.device)
         except Exception:
@@ -138,6 +155,11 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
             time.sleep(self.poll_interval)
             if not self._polling(uri, poll_id):
                 return
+            if self._start_awaited:
+                # no spotifyd hook needed: a playing device confirms the start
+                if self.spotify.is_playing(self.device) and self._take_awaited():
+                    self.on_track_start(uri)
+                continue
             for d in self.spotify.devices:
                 if d["name"] == self.device_name and not d["is_active"]:
                     self.on_track_end(uri)
@@ -155,6 +177,7 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
             LOG.warning(f"failed to pause spotify device on stop: {e}")
             return False
         finally:
+            self._take_awaited()
             self._poll_id += 1
             self.hooks.reset_metadata()
             self._paused = False

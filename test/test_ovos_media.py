@@ -71,7 +71,7 @@ class TestThroughAudioService(unittest.TestCase):
 
     def test_natural_end(self):
         self.svc.play(A)
-        self.assertEqual(len(self.track_states), 1)
+        self.assertTrue(_wait(lambda: len(self.track_states) == 1))
         self.client.play.assert_called_once_with([A], dev_id="dev-1")
         self._set_active(False)
         self.assertTrue(_wait(lambda: self._ends() == 1))
@@ -81,13 +81,14 @@ class TestThroughAudioService(unittest.TestCase):
 
     def test_switch_reports_one_end(self):
         self.svc.play(A)
+        self.assertTrue(_wait(lambda: len(self.track_states) == 1))
         self.svc.play(B)
         self.assertEqual(self.backend._now_playing, B)
+        self.assertTrue(_wait(lambda: len(self.track_states) == 2))
         self._set_active(False)
         self.assertTrue(_wait(lambda: self._ends() == 1))
         time.sleep(0.1)
         self.assertEqual(self._ends(), 1)
-        self.assertEqual(len(self.track_states), 2)
 
     def test_stale_end_of_replaced_track_keeps_new_track(self):
         events = []
@@ -111,6 +112,7 @@ class TestThroughAudioService(unittest.TestCase):
 
     def test_pause_and_resume_reach_external_event(self):
         self.svc.play(A)
+        self.assertTrue(_wait(lambda: len(self.track_states) == 1))
         self.svc.pause()
         self.client.pause.assert_called_once_with("dev-1")
         self.bus.emit(Message("spotifyd.pause", {"track_id": "aaa",

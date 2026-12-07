@@ -71,7 +71,9 @@ class TestZeroBusStateEmission(unittest.TestCase):
     def test_full_lifecycle_reports_events_and_never_touches_the_bus(self):
         self.assertTrue(self.backend.load_track(URI))
         self.backend.play()
-        self.assertIn(PlaybackEvent.TRACK_START, self._kinds())
+        self.assertNotIn(PlaybackEvent.TRACK_START, self._kinds())
+        self._spotifyd("spotifyd.play")
+        self.assertEqual(self._kinds(), [PlaybackEvent.TRACK_START])
 
         # pause() is a pure ask - only spotifyd's own notification reports
         self.backend.pause()

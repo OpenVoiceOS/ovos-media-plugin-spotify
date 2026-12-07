@@ -28,6 +28,8 @@ This command prints the open issues of the repository.
 | The wheel does not contain `spotifyd_hooks.py`. Copy it from the repository. | `pyproject.toml` |
 | The plugin caches the device list for 60 seconds. A device that comes online can take up to 60 seconds to show. | `SpotifyClient.devices` |
 | Without the spotifyd hook, the plugin finds the end of a track only by the device poll, and it does not report `PAUSED` or `RESUMED`. | `_wait_until_finished` |
+| Without the spotifyd hook, the poll reports `TRACK_START` up to `poll_interval` seconds (2 by default) after the device starts. While the start is awaited, the poll does not look for the end of the track. | `_wait_until_finished` |
+| Without the spotifyd hook, a device that starts after `stop()` is not seen, so the plugin reports nothing for it. | `_wait_until_finished` |
 | Real playback needs a Spotify Premium account and a Connect device. The tests use a mock `SpotifyClient`. | [System requirements](requirements.md) |
 
 ---
