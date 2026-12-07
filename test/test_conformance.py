@@ -22,6 +22,12 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
     SUPPORTS_LATE_EVENT = True
     CHECK_FAILED_START_ORDER = True
     CHECK_RESUME_NO_TRACK_START = True
+    CHECK_STOP_WHILE_PAUSED = True
+    CHECK_REPLAY = True
+    CHECK_FAILED_START_WHILE_PLAYING = True
+    REQUIRE_PAUSED = True
+    LATE_EVENT_IS_REPORTED = True
+    CHECK_STOP_BEFORE_START = True
 
     uri_a = "spotify:track:aaaaaaaaaaaaaaaaaaaaaa"
     uri_b = "spotify:track:bbbbbbbbbbbbbbbbbbbbbb"
@@ -53,11 +59,28 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
         self._spotifyd("spotifyd.play", uri)
 
     def _spotifyd(self, topic, uri):
+        if self._holding and topic == "spotifyd.play":
+            self._held = uri
+            return
         # spotifyd_hooks.py copies position and duration from the
         # environment, so they are strings
         if uri:
             self.bus.emit(Message(topic, {"track_id": uri.split(":")[-1],
                                           "duration": "1000", "position": "0"}))
+
+    _holding = False
+    _held = None
+
+    def hold_next_start(self):
+        # the Web API play() returns, the device confirms later
+        self._holding = True
+        self.addCleanup(self.release_start)
+
+    def release_start(self):
+        self._holding = False
+        if self._held:
+            uri, self._held = self._held, None
+            self._spotifyd("spotifyd.play", uri)
 
     def finish_track(self):
         # the poll thread that play() starts sees the inactive device
@@ -97,3 +120,17 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
         "TRACK_START before spotify.play() fails"))
     def test_failed_start_reports_no_track_start(self):
         super().test_failed_start_reports_no_track_start()
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "OpenVoiceOS/ovos-media-plugin-spotify#69: play() reports "
+        "TRACK_START before spotify.play() fails"))
+    def test_failed_start_while_playing_names_new_track(self):
+        super().test_failed_start_while_playing_names_new_track()
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "OpenVoiceOS/ovos-media-plugin-spotify#73: a spotifyd play after "
+        "stop() reports TRACK_START and no STOPPED; "
+        "#65: the spotifyd pause that stop() asks for reports PAUSED "
+        "after stop()"))
+    def test_stop_before_track_start_reports_only_stopped(self):
+        super().test_stop_before_track_start_reports_only_stopped()
