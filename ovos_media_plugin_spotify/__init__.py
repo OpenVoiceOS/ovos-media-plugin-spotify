@@ -79,6 +79,9 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
 
     def on_track_start(self, uri: str = ""):
         self._take_awaited()
+        self._report_start(uri)
+
+    def _report_start(self, uri: str = ""):
         self._now_playing = uri or self._now_playing
         self._last_sync_ts = time.time()
         self._paused = False
@@ -98,7 +101,7 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
         """Status-listener report, see on_track_pause. While a start is
         awaited, the first ``spotifyd.play`` of the asked track is the start."""
         if self._take_awaited():
-            self.on_track_start(uri)
+            self._report_start(uri)
         elif self._paused:
             self._paused = False
             self.report(PlaybackEvent.RESUMED, uri=uri or self._now_playing)
@@ -173,10 +176,13 @@ class SpotifyOCPAudioService(RemoteAudioPlayerBackend):
                     playing = False  # the bound decides
                 if playing:
                     if self._take_awaited(poll_id):
-                        self.on_track_start(uri)
+                        if not self._polling(uri, poll_id):
+                            return  # a new play() replaced this one
+                        self._report_start(uri)
                 elif (time.monotonic() > deadline
                       and self._take_awaited(poll_id)):
-                    self.on_track_error(uri)
+                    if self._polling(uri, poll_id):
+                        self.on_track_error(uri)
                     return
                 continue
             for d in self.spotify.devices:

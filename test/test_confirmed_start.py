@@ -328,6 +328,61 @@ class TestConfirmedStart(unittest.TestCase):
         self.assertEqual(self.events, [STARTED])
 
 
+    def _replace_play_after_take(self, before_play=lambda: None):
+        """The first take of a poll runs load_track(B) and play() before
+        it returns, on the poll thread."""
+        take = self.backend._take_awaited
+        replaced = []
+
+        def take_then_replace(poll_id=None):
+            taken = take(poll_id)
+            if taken and poll_id is not None and not replaced:
+                replaced.append(poll_id)
+                before_play()
+                self.backend.load_track(URI_B)
+                self.backend.play()
+            return taken
+
+        self.backend._take_awaited = take_then_replace
+        return replaced
+
+    def test_play_after_the_take_of_a_poll_keeps_the_next_start(self):
+        self.client.is_playing.return_value = True
+        replaced = self._replace_play_after_take()
+        self.backend.play()
+        self.assertTrue(self.started.wait(3))
+        self.assertTrue(replaced)
+        self.assertTrue(_wait(lambda: len(self._pollers()) == 1))
+        self.assertEqual(self.events,
+                         [(PlaybackEvent.TRACK_START, {"uri": URI_B})])
+        self.assertEqual(self.backend._now_playing, URI_B)
+        self.client.devices = [{"name": DEVICE, "id": "dev-1",
+                                "is_active": False}]
+        self.assertTrue(_wait(lambda: not self._pollers()))
+        self.assertEqual(self.events,
+                         [(PlaybackEvent.TRACK_START, {"uri": URI_B}),
+                          (PlaybackEvent.END_OF_MEDIA, {"uri": URI_B})])
+
+    def test_play_after_the_take_of_the_bound_reports_no_error(self):
+        playing = []
+        self.client.is_playing.side_effect = lambda dev_id: bool(playing)
+
+        def b_plays():
+            self.backend.start_timeout = 30
+            playing.append(1)
+
+        self.backend.start_timeout = 0
+        replaced = self._replace_play_after_take(b_plays)
+        self.backend.play()
+        self.assertTrue(self.started.wait(3))
+        self.assertTrue(replaced)
+        self.assertTrue(_wait(lambda: len(self._pollers()) == 1))
+        self._settle()
+        self.assertEqual(self.events,
+                         [(PlaybackEvent.TRACK_START, {"uri": URI_B})])
+        self.assertEqual(self.backend._now_playing, None)
+
+
 class TestStartOnAnIdleDevice(unittest.TestCase):
     """The real SpotifyClient over a fake spotipy object."""
 
