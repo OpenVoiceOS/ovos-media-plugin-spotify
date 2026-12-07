@@ -58,7 +58,7 @@ class OVOSSpotifyCredentials(SpotifyAuthBase):
         am = SpotifyOAuth(scope=SCOPE,
                           client_id=app["client_id"],
                           client_secret=app["client_secret"],
-                          redirect_uri='https://localhost:8888',
+                          redirect_uri='https://127.0.0.1:8888',
                           cache_path=f"{AUTH_DIR}/token",
                           open_browser=False)
 
@@ -147,6 +147,12 @@ class SpotifyClient:
         return self.__device_list
 
     def validate_device_id(self, dev_id):
+        if dev_id is None:
+            # eg. the target device (spotifyd) isn't currently reported as
+            # an active spotify device - it may have been stopped/paused
+            # from elsewhere. name/type matching below requires a string,
+            # so bail out cleanly instead of crashing with AttributeError.
+            raise NoSpotifyDevicesError
         found = False
         for d in self.devices:
             if d["id"] == dev_id:
@@ -197,6 +203,8 @@ class SpotifyClient:
         try:
             LOG.info(f'spotify_play: {dev_id}')
             self.spotify.start_playback(device_id=dev_id, uris=uris, context_uri=context_uri)
+            # a start changes which device is active
+            self.__devices_fetched = 0
 
             self.dev_id = dev_id
         except spotipy.SpotifyException as e:
