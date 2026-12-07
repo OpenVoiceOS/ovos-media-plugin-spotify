@@ -22,6 +22,11 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
     SUPPORTS_LATE_EVENT = True
     CHECK_FAILED_START_ORDER = True
     CHECK_RESUME_NO_TRACK_START = True
+    CHECK_STOP_WHILE_PAUSED = True
+    CHECK_REPLAY = True
+    CHECK_FAILED_START_WHILE_PLAYING = True
+    REQUIRE_PAUSED = True
+    LATE_EVENT_IS_REPORTED = True
 
     uri_a = "spotify:track:aaaaaaaaaaaaaaaaaaaaaa"
     uri_b = "spotify:track:bbbbbbbbbbbbbbbbbbbbbb"
@@ -97,3 +102,9 @@ class TestSpotifyConformance(MediaBackendConformanceHarness):
         "TRACK_START before spotify.play() fails"))
     def test_failed_start_reports_no_track_start(self):
         super().test_failed_start_reports_no_track_start()
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "OpenVoiceOS/ovos-media-plugin-spotify#69: play() reports "
+        "TRACK_START before spotify.play() fails"))
+    def test_failed_start_while_playing_names_new_track(self):
+        super().test_failed_start_while_playing_names_new_track()

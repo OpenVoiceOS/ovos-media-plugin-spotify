@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest", "ovos-media>=3.0.0a1", "ovoscope[media]>=1.13.0a1"]
+test = ["pytest", "ovos-media>=3.0.0a1", "ovoscope[media]>=1.14.0a1"]
 
 [project.urls]
 Homepage = "https://github.com/OpenVoiceOS/ovos-media-plugin-spotify"
