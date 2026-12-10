@@ -88,6 +88,16 @@ class TestConfirmedStart(unittest.TestCase):
         self.assertEqual(self.events, [STARTED])
         self._spotifyd_play()  # a second play of the track is a resume
         self.assertEqual(self.events, [STARTED])
+    def test_spotifyd_play_during_start_request_confirms_the_start(self):
+        def play_with_early_event(*args, **kwargs):
+            self._spotifyd_play()
+
+        self.client.play.side_effect = play_with_early_event
+
+        self.backend.play()
+
+        self.assertEqual(self.events, [STARTED])
+        self.client.is_playing.assert_not_called()
 
     def test_poll_confirms_the_start_without_spotifyd(self):
         self.backend.play()
