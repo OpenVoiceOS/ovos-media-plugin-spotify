@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.2a3](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.2a3) (2026-12-26)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.2a2...1.0.2a3)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#92](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/pull/92) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- ci: publish the alpha when a fork pull request is merged [\#89](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/pull/89) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.2a2](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/tree/1.0.2a2) (2026-12-22)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/compare/1.0.2a1...1.0.2a2)
