@@ -11,7 +11,7 @@ This page tells you which `PlaybackEvent` the `ovos-media` backend of this plugi
 
 ## Example
 
-A track that plays to its end on a spotifyd 0.3.5 device gives this sequence:
+A track that plays to its end on a spotifyd 0.3.5 device gives this sequence, when spotifyd sends no `spotifyd.change` for it:
 
 ```text
 load_track(uri)        -> keeps the uri, returns True, reports nothing
@@ -23,6 +23,10 @@ spotifyd.play          -> TRACK_START(uri), the first confirmation of the start
 spotifyd.play          -> same track id: nothing more
 spotifyd.end_of_track  -> END_OF_MEDIA(uri)
 ```
+
+The example does not show `spotifyd.start` and `spotifyd.load`, which report nothing here. spotifyd can also send `spotifyd.change` before `spotifyd.play`, for example when a new track replaces a playing one. `spotifyd.change` then reports `TRACK_START`, and the `spotifyd.play` that follows reports nothing.
+
+After the end, spotifyd 0.3.5 can send `spotifyd.change` and `spotifyd.pause` for the track that ended. The plugin then reports `TRACK_START` and `PAUSED` after `END_OF_MEDIA`.
 
 When a user pauses the track in the Spotify app, `spotifyd.pause` gives `PAUSED`. The next `spotifyd.play` with the same track id gives `RESUMED`.
 
@@ -59,7 +63,13 @@ Other `TRACK_START` events can follow:
 - `spotifyd.change` reports `TRACK_START`, also when it names the track that `play()` asked for.
 - For an artist or an album uri, the `spotifyd.play` of the first track confirms the start with the track uri. When the poll confirmed first, this `spotifyd.play` reports a second `TRACK_START`, unless a `spotifyd.start`, `spotifyd.load` or `spotifyd.change` message named that track before it.
 
-A stop, a failed start, an error, a start from the Spotify app and the end of the track also clear the record. A `spotifyd.play` that arrives after the `ERROR` of the start timeout reports `TRACK_START`.
+A stop, a failed start, an error, a start from the Spotify app and the end of the track also clear the record.
+
+A `spotifyd.play` that arrives after the `ERROR` of the start timeout reports `TRACK_START`. This is not so when another message names the track between the `ERROR` and the `spotifyd.play`:
+
+- After `spotifyd.start` or `spotifyd.load`, the `spotifyd.play` reports nothing.
+- After `spotifyd.change`, that message reports `TRACK_START`, and the `spotifyd.play` reports nothing.
+- After `spotifyd.pause`, that message reports `PAUSED`, and the `spotifyd.play` reports `RESUMED`.
 
 ### Stop
 
