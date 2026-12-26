@@ -73,7 +73,7 @@ The plugin reads no other key.
 | :--- | :--- | :--- |
 | `module` | none | The entry-point name of the backend. It is necessary. |
 | `active` | `true` | With `false`, `ovos-media` does not load the entry. |
-| `aliases` | the entry-point name and `spotify` | Other names for this entry. A value here replaces the default names. |
+| `aliases` | the key of the entry, the entry-point name and `spotify` | Other names for this entry. A value here replaces the default names. An empty list keeps the defaults. |
 
 ### Fixed values
 

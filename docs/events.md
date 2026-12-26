@@ -47,17 +47,17 @@ The [backend events page of ovos-media](https://github.com/OpenVoiceOS/ovos-medi
 | `END_OF_MEDIA` | `spotifyd.end_of_track` or `spotifyd.stop` | `on_track_end` |
 | `END_OF_MEDIA` | The poll finds the device not active | `_wait_until_finished` |
 | `STOPPED` | An end that names a track, after `stop()` and before the next play or `TRACK_START`. See [Stop](#stop) | `on_track_end`, `report_track_end` |
-| `ERROR` | The Web API call in `play()` raises. Payload: `spotify playback error` | `on_track_error` |
+| `ERROR` | `SpotifyClient.play` raises in `play()`, for example because the device is not in the list. A 403 reply to the start call is only logged, and the plugin then waits for a confirmation. Payload: `spotify playback error` | `on_track_error` |
 | `ERROR` | No confirmation arrives in `start_timeout` seconds after `play()`. Payload: `spotify playback error` | `_wait_until_finished` |
 
 ### One TRACK_START for each play
 
-`play()` only asks the device, and it records that the start of this play is awaited. The first confirmation reports `TRACK_START` and clears the record, under one lock. The other confirmation of the same play reports nothing. A poll thread confirms only the start of its own play. Thus the poll of a replaced track does not take the start of the next track.
+`play()` only asks the device, and it records that the start of this play is awaited. The first confirmation clears the record under a lock, and then reports `TRACK_START`. The other confirmation of the same play reports nothing. A poll thread confirms only the start of its own play. Thus the poll of a replaced track does not take the start of the next track.
 
 Other `TRACK_START` events can follow:
 
 - `spotifyd.change` reports `TRACK_START`, also when it names the track that `play()` asked for.
-- For an artist or an album uri, the `spotifyd.play` of the first track reports `TRACK_START` with the track uri. When the poll confirmed first, this is a second `TRACK_START`.
+- For an artist or an album uri, the `spotifyd.play` of the first track confirms the start with the track uri. When the poll confirmed first, this `spotifyd.play` reports a second `TRACK_START`, unless a `spotifyd.start`, `spotifyd.load` or `spotifyd.change` message named that track before it.
 
 A stop, a failed start, an error, a start from the Spotify app and the end of the track also clear the record. A `spotifyd.play` that arrives after the `ERROR` of the start timeout reports `TRACK_START`.
 

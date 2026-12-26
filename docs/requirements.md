@@ -68,7 +68,7 @@ on_song_change_hook = "/home/ovos/.venvs/ovos/bin/ovos-spotifyd-hook"
 
 The plugin does not act on `spotifyd.volume` or `spotifyd.preloading`. `position` and `duration` are integers in milliseconds. For an event that is not in the table, the hook sends no message and opens no bus connection.
 
-spotifyd 0.4 sends no `play` event and no `DURATION_MS`. With it, the hook confirms no start and gives no track length ([#85](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/85)).
+spotifyd 0.4 sends no `play` event and no `DURATION_MS`. With it, the plugin takes `spotifyd.change` as the confirmation of a start. The hook gives no track length, and a resume reports no `RESUMED` ([#85](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/85)).
 
 Without the hook, the plugin only polls Spotify. [Known limits](limits.md) lists what you lose.
 

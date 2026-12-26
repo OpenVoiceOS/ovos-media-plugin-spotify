@@ -74,10 +74,21 @@ def function(name, wanted):
                 if isinstance(n, ast.FunctionDef) and n.name == wanted)
 
 
+def config_reads(name):
+    return [n for n in ast.walk(tree(name))
+            if isinstance(n, ast.Call)
+            and ast.unparse(n.func) == "self.config.get"]
+
+
 def config_keys(name):
-    return sorted({n.args[0].value for n in ast.walk(tree(name))
-                   if isinstance(n, ast.Call)
-                   and ast.unparse(n.func) == "self.config.get"})
+    return sorted({n.args[0].value for n in config_reads(name)})
+
+
+def config_defaults(name):
+    """(key, default cell) for each key that the module reads."""
+    return sorted({(n.args[0].value,
+                    "none" if len(n.args) == 1 else f"`{ast.unparse(n.args[1])}`")
+                   for n in config_reads(name)})
 
 
 def written(node, device):
@@ -134,8 +145,9 @@ for page in ("README.md", "docs/legacy-audio.md"):
 for page in ("README.md", "docs/configuration.md"):
     section = text(page).split("### Plugin keys")[-1]
     first = re.search(r"\| Key \|.*\n\|.*\n((?:\|.*\n)+)", section).group(1)
-    check(f"{page} plugin keys", sorted(re.findall(r"^\| `(\w+)`", first, re.M)),
-          config_keys("__init__.py"))
+    check(f"{page} plugin keys and defaults",
+          sorted(re.findall(r"^\| `(\w+)` \| ([^|]*?) \|", first, re.M)),
+          config_defaults("__init__.py"))
 check("legacy plugin keys", ticks(row("docs/legacy-audio.md", "Plugin key")),
       config_keys("audio.py"))
 
@@ -164,8 +176,19 @@ check("token name", ticks(row(page, "Token name"))[0], assigned("auth.py", "TOKE
 check("redirect URI", ticks(row(page, "Redirect URI"))[0],
       assigned("auth.py", "REDIRECT_URI"))
 check("scopes", ticks(row(page, "OAuth scopes"))[0], assigned("auth.py", "SCOPE"))
-check("cache variable", "SPOTIFY_SKILL_CREDS_DIR" in row(page, "spotipy token cache"),
-      "SPOTIFY_SKILL_CREDS_DIR" in text("ovos_media_plugin_spotify/auth.py"))
+variable, default = next(
+    (n.args[0].value, n.args[1]) for n in ast.walk(function("auth.py", "main"))
+    if isinstance(n, ast.Call) and ast.unparse(n.func) == "os.environ.get")
+leaf = next(k.value.args[1].value for n in ast.walk(function("auth.py", "main"))
+            if isinstance(n, ast.Call)
+            for k in n.keywords if k.arg == "cache_path")
+# xdg_config_home() is ~/.config when XDG_CONFIG_HOME is not set
+directory = "".join(
+    "~/.config" if isinstance(v, ast.FormattedValue)
+    and ast.unparse(v.value) == "xdg_config_home()" else v.value
+    for v in default.values)
+check("token cache", ticks(row(page, "spotipy token cache")),
+      [f"${variable}/{leaf}", f"{directory}/{leaf}"])
 
 # dependencies
 check("dependencies", ticks(row(page, "Declared dependencies")),
@@ -177,6 +200,20 @@ types = next(ast.literal_eval(n.comparators[0])
              if isinstance(n, ast.Compare) and isinstance(n.ops[0], ast.In))
 check("legacy types", ticks(row("docs/legacy-audio.md", "Accepted `type` values")),
       types)
+
+legacy = "docs/legacy-audio.md"
+group = "mycroft.plugin.audioservice"
+check("legacy entry point",
+      [ticks(row(legacy, "Entry-point group")), ticks(row(legacy, "Entry-point name"))],
+      [[group], list(project["entry-points"][group])])
+active = next(n.args[1].value for n in ast.walk(function("audio.py", "load_service"))
+              if isinstance(n, ast.Call) and len(n.args) == 2
+              and getattr(n.args[0], "value", None) == "active")
+check("legacy active default", ticks(row(legacy, "`active` default")),
+      [str(active).lower()])
+for block in json_blocks(legacy):
+    for entry in block["Audio"]["backends"].values():
+        check("legacy type", entry["type"] in types, True)
 
 # events: report() names, plus the two that report_track_end() gives
 source = text("ovos_media_plugin_spotify/__init__.py")

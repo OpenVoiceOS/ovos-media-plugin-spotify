@@ -19,7 +19,7 @@ Install the plugin in the environment that runs `ovos-media` or `ovos-audio`. Th
 uv pip install --prerelease=allow ovos-media-plugin-spotify
 ```
 
-`--prerelease=allow` is necessary: release 0.2.7 has no `ovos-spotifyd-hook` command, and these pages need `ovos-plugin-manager>=3.2.4a2`, which is a prerelease.
+`--prerelease=allow` is necessary: release 0.2.7 has no `ovos-spotifyd-hook` command. The releases with this command are prereleases. The plugin also needs `ovos-plugin-manager>=3.2.4a2`, which is a prerelease.
 
 The token refresh needs `oauthlib`, and the plugin does not declare it ([#90](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/90)). Install it in the same environment:
 
