@@ -1,142 +1,84 @@
 # ovos-media-plugin-spotify
+<!-- agent-hint
+covers: what the plugin does, install, the smallest working config, links into docs/
+source: pyproject.toml, ovos_media_plugin_spotify/__init__.py, ovos_media_plugin_spotify/autoconfigure.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-spotify plugin for [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) and [ovos-media](https://github.com/OpenVoiceOS/ovos-media)
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) plugin plays `spotify:` uris on a Spotify Connect device. It sends its commands through the Spotify Web API (`spotipy`). The Connect device plays the audio, not the plugin. [ovos-media](https://github.com/OpenVoiceOS/ovos-media) loads it as a remote audio backend. The legacy `ovos-audio` service loads it as an audio service.
 
-allows OVOS to initiate playback on spotify 
-
-> NOTE: [the companion skill](https://github.com/OpenVoiceOS/skill-ovos-spotify) is needed to integrate with voice search
+The plugin does not search Spotify. The companion plugin [ovos-media-provider-spotify](https://github.com/OpenVoiceOS/ovos-media-provider-spotify) does the search.
 
 ## Install
 
-`pip install ovos-media-plugin-spotify`
+Install the plugin in the environment that runs `ovos-media` or `ovos-audio`. The plugin installs neither of them.
 
-## Oauth
-
-Currently Oauth needs to be performed manually
-
-after installing the plugin run `ovos-spotify-oauth` on the command line and follow the instructions
-
+```bash
+uv pip install --prerelease=allow ovos-media-plugin-spotify
 ```
-$ ovos-spotify-oauth
-This script creates the token information needed for running spotify
-        with a set of personal developer credentials.
 
-        It requires the user to go to developer.spotify.com and set up a
-        developer account, create an "Application" and make sure to whitelist
-        "https://localhost:8888".
+`--prerelease=allow` is necessary: release 0.2.7 has no `ovos-spotifyd-hook` command. The releases with this command are prereleases. The plugin also needs `ovos-plugin-manager>=3.2.4a2`, which is a prerelease.
 
-        After you have done that enter the information when prompted and follow
-        the instructions given.
-        
-YOUR CLIENT ID: xxxxx
-YOUR CLIENT SECRET: xxxxx
-Go to the following URL: https://accounts.spotify.com/authorize?client_id=xxx&response_type=code&redirect_uri=https%3A%2F%2Flocalhost%3A8888&scope=user-library-read+streaming+playlist-read-private+user-top-read+user-read-playback-state
-Enter the URL you were redirected to: https://localhost:8888/?code=.....
-ocp_spotify oauth token saved
+The token refresh needs `oauthlib`, and the plugin does not declare it ([#90](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/90)). Install it in the same environment:
+
+```bash
+uv pip install oauthlib
 ```
+
+Playback needs these items:
+
+- A Spotify Premium account.
+- A Spotify developer application with the redirect URI `https://127.0.0.1:8888`.
+- A Spotify Connect device that is online on the same account.
+- Internet access.
+
+Then store a token and write the config:
+
+```bash
+ovos-spotify-oauth
+ovos-spotify-autoconfigure
+```
+
+Restart `ovos-media`. [System requirements](docs/requirements.md) gives each step.
 
 ## Configuration
 
-edit your mycroft.conf with any spotify players you want to expose
+`ovos-spotify-autoconfigure` writes one entry for each device to `~/.config/mycroft/mycroft.conf`. This is the smallest entry for `ovos-media`. `MyDevice` is the device name that Spotify shows.
 
-> NOTE: If you want to make the OVOS device itself a spotify player, we recommend [spotifyd](https://github.com/Spotifyd/spotifyd).
-
-The easiest way is to use the provided `ovos-spotify-autoconfigure` command
-
-```bash
-$ ovos-spotify-autoconfigure
-This script will auto configure ALL spotify devices under your mycroft.conf
-        
-        SPOTIFY PREMIUM is required!
-        
-        If you have not yet authenticated your spotify account, run 'ovos-spotify-oauth' first!
-        
-Found device: OpenVoiceOS-TV
-
-mycroft.conf updated!
-
-# Legacy Audio Service:
-{'backends': {'spotify-OpenVoiceOS-TV': {'active': True,
-                                         'identifier': 'OpenVoiceOS-TV',
-                                         'type': 'ovos_spotify'}}}
-
-# ovos-media Service:
-{'audio_players': {'spotify-OpenVoiceOS-TV': {'active': True,
-                                              'aliases': ['OpenVoiceOS-TV'],
-                                              'identifier': 'OpenVoiceOS-TV',
-                                              'module': 'ovos-media-audio-plugin-spotify'}}}
-```
-
-### ovos-audio
-
-```javascript
+```json
 {
-  "Audio": {
-    "backends": {
-      "spotify": {
-        "type": "ovos_spotify",
-        "identifier": "device_name_in_spotify",
-        "active": true
+  "media": {
+    "audio_players": {
+      "spotify-MyDevice": {
+        "module": "ovos-media-audio-plugin-spotify",
+        "identifier": "MyDevice"
       }
     }
   }
 }
 ```
 
-### ovos-media
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `identifier` | none | The plugin plays on the device with this exact name. |
 
-> **WARNING**: `ovos-media' has not yet been released, WIP
+The backend is remote, so `ovos-media` loads it only from an `audio_players` entry. [Configuration](docs/configuration.md) lists the other keys of the entry.
 
-```javascript
-{
- "media": {
-    "audio_players": {
-        "desk_speaker": {
-            "module": "ovos-media-audio-plugin-spotify",
-            
-            // this needs to be the name of the device on spotify!
-            "identifier": "Mark2",
+## Documentation
 
-            // users may request specific handlers in the utterance
-            // using these aliases
-            "aliases": ["office spotify", "office", "desk", "workstation"],
+The [documentation index](docs/index.md) gives the reading order.
 
-            // deactivate a plugin by setting to false
-            "active": true
-        }
-    }
-}
-```
+| Page | What you get there |
+| :--- | :--- |
+| [System requirements](docs/requirements.md) | Account, OAuth, the Connect device and spotifyd |
+| [Configuration](docs/configuration.md) | The config that the plugin reads, with each default |
+| [Playback events](docs/events.md) | Which `PlaybackEvent` the plugin reports, and when |
+| [Legacy ovos-audio](docs/legacy-audio.md) | The `mycroft.plugin.audioservice` entry point and its limits |
+| [Known limits](docs/limits.md) | What does not work, with links to the open issues |
+| [Media plugins, OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/media-plugins/) | How this plugin compares with the other playback backends |
 
-## Python usage
+## License
 
-if you don't want to use [the companion skill](https://github.com/OpenVoiceOS/skill-ovos-spotify), you can also write your own integrations
-
-```python
-s = SpotifyClient()
-# pprint(s.query_album("hail and kill by manowar")[1])
-
-from ovos_utils.skills.audioservice import ClassicAudioServiceInterface
-from ovos_utils.messagebus import FakeBus
-
-bus = FakeBus()
-audio = ClassicAudioServiceInterface(bus)
-
-audio.play("spotify:playlist:37i9dQZF1DX08jcQJXDnEQ")
-audio.play(["spotify:track:5P2Ghhv0wFYThHfDQaS0g5",
-            "spotify:playlist:37i9dQZF1DX08jcQJXDnEQ"])
-time.sleep(5)
-audio.pause()
-time.sleep(5)
-
-audio.resume()
-time.sleep(5)
-
-audio.next()
-time.sleep(5)
-
-audio.prev()
-time.sleep(5)
-
-print(audio.track_info())
-```
+Apache-2.0. See [LICENSE](LICENSE).
