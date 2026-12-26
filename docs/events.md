@@ -50,7 +50,7 @@ The [backend events page of ovos-media](https://github.com/OpenVoiceOS/ovos-medi
 | `RESUMED` | `spotifyd.play` with the same track id, when the plugin is paused and no start is awaited | `on_track_resume` |
 | `END_OF_MEDIA` | `spotifyd.end_of_track` or `spotifyd.stop` | `on_track_end` |
 | `END_OF_MEDIA` | The poll finds the device not active | `_wait_until_finished` |
-| `STOPPED` | An end that names a track, after `stop()` and before the next play or `TRACK_START`. See [Stop](#stop) | `on_track_end`, `report_track_end` |
+| `STOPPED` | An end that names a track, after a `stop()` that returned `True` and before the next play or `TRACK_START`. When the pause request of `stop()` fails, such an end reports `END_OF_MEDIA`. See [Stop](#stop) | `on_track_end`, `report_track_end` |
 | `ERROR` | `SpotifyClient.play` raises in `play()`, for example because the device is not in the list. A 403 reply to the start call is only logged, and the plugin then waits for a confirmation. Payload: `spotify playback error` | `on_track_error` |
 | `ERROR` | No confirmation arrives in `start_timeout` seconds after `play()`. Payload: `spotify playback error` | `_wait_until_finished` |
 

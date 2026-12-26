@@ -43,7 +43,7 @@ This command prints the open issues of the repository.
 | With spotifyd 0.4, the hook gives no track length, and the plugin reports no `RESUMED`. `spotifyd.change` still confirms a start. | [#85](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/85) |
 | A late spotifyd message after `stop()` reports `PAUSED` for the stopped track. `ovos-media` ignores this report. | [#65](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/65) |
 | A late `spotifyd.end_of_track` reports the end with the uri of the next track. | [#68](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/68) |
-| After `stop()`, a resume from the Spotify app reports no `TRACK_START`. | [#79](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/79) |
+| After `stop()` of a track that plays, a resume from the Spotify app reports no `TRACK_START`. | [#79](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify/issues/79) |
 
 ## Without the spotifyd hook
 
